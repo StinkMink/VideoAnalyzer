@@ -90,5 +90,5 @@ impl ResultRow {
 }
 #[cfg(test)] mod tests {use super::*;
  #[test] fn crop_bounds(){assert!(crop(&[1,2,3],1,1,[0.,0.,1.,1.]).is_some());assert!(crop(&[1,2,3],1,1,[0.8,0.,0.4,1.]).is_none());}
- #[test] fn stability(){let a=crop(&[255,0,0],1,1,[0.,0.,1.,1.]).unwrap();let b=crop(&[0,255,0],1,1,[0.,0.,1.,1.]).unwrap();let ts=vec![Template{hero:"A".into(),pixels:a.clone()},Template{hero:"B".into(),pixels:b}];let mut row=ResultRow::default();row.observe(&a,&ts,0.18,0.04,2);assert!(row.stable.is_none());row.observe(&a,&ts,0.18,0.04,2);assert_eq!(row.stable.as_deref(),Some("A"));row.observe(&a,&ts[..1],0.18,0.04,1);assert!(!row.accepted);}
+ #[test] fn stability(){let mut a=vec![0u8;SIDE*SIDE*3];let mut b=vec![0u8;SIDE*SIDE*3];for y in 0..SIDE{for x in 0..SIDE{let i=(y*SIDE+x)*3;if (x+y)%2==0{a[i]=255;b[i+1]=255;}}}let ts=vec![Template{hero:"A".into(),pixels:a.clone()},Template{hero:"B".into(),pixels:b}];let mut row=ResultRow::default();row.observe(&a,&ts,0.18,0.04,2);assert!(row.stable.is_none());row.observe(&a,&ts,0.18,0.04,2);assert_eq!(row.stable.as_deref(),Some("A"));row.observe(&a,&ts[..1],0.18,0.04,1);assert!(!row.accepted);}
 }
