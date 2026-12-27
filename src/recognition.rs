@@ -71,12 +71,21 @@ pub fn rank(p:&[u8],templates:&[Template])->Vec<(String,f32)>{
  for (_, (i,d)) in v.iter_mut().take(4){for dy in -2..=2{for dx in -2..=2{*d=d.min(distance(p,&templates[*i].pixels,dx,dy));}}}
  let mut out:Vec<_>=v.into_iter().map(|(h,(_,d))|(h,d)).collect();out.sort_by(|a,b|a.1.total_cmp(&b.1).then_with(||a.0.cmp(&b.0)));out
 }
+// Blank/near-uniform crops are not hero evidence. Thresholds are conservative.
+pub fn blank(p:&[u8])->bool {
+ if p.len()!=SIDE*SIDE*3{return true}
+ let mut sum=0f64;let mut sq=0f64;let mut n=0f64;
+ for c in p.chunks_exact(3){let v=(77*c[0] as f64+150*c[1] as f64+29*c[2] as f64)/256.;sum+=v;sq+=v*v;n+=1.;}
+ let variance=(sq/n-(sum/n).powi(2)).max(0.);
+ variance<12. || sum/n<5.
+}
 impl ResultRow {
  pub fn observe(&mut self,p:&[u8],templates:&[Template],max:f32,margin:f32,required:u32){
+ if blank(p) {self.best=None;self.second=None;self.accepted=false;self.pending=None;self.streak=0;self.reason="blank / scoreboard hidden".into();return}
  let v=rank(p,templates);self.best=v.first().cloned();self.second=v.get(1).cloned();
  self.accepted=match (&self.best,&self.second){(Some((_,a)),Some((_,b)))=>*a<=max&&b>a&&b-a>=margin,_=>false};
  if self.accepted {let hero=self.best.as_ref().unwrap().0.clone();if self.pending.as_ref()==Some(&hero){self.streak=self.streak.saturating_add(1)}else{self.pending=Some(hero.clone());self.streak=1;} if self.streak>=required.max(1){self.stable=Some(hero);}self.reason=if self.streak>=required.max(1){"stable"}else{"confirming"}.into();}
- else {self.pending=None;self.streak=0;self.stable=None;self.reason=if self.best.is_none(){"no templates"}else if self.second.is_none(){"need two distinct heroes"}else{"unknown"}.into();}
+ else {self.pending=None;self.streak=0;self.reason=if self.best.is_none(){"no templates"}else if self.second.is_none(){"need two distinct heroes"}else{"unknown"}.into();}
  }
 }
 #[cfg(test)] mod tests {use super::*;
