@@ -1,0 +1,92 @@
+{
+  "regions": [
+    {
+      "name": "Full frame",
+      "portrait": false,
+      "x": 0.0,
+      "y": 0.0,
+      "w": 1.0,
+      "h": 1.0
+    },
+    {
+      "name": "Friendly Portrait 1",
+      "portrait": true,
+      "x": 0.17979528,
+      "y": 0.17405924,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Friendly Portrait 2",
+      "portrait": true,
+      "x": 0.18010904,
+      "y": 0.23573877,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Friendly Portrait 3",
+      "portrait": true,
+      "x": 0.17997776,
+      "y": 0.2966271,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Friendly Portrait 4",
+      "portrait": true,
+      "x": 0.18029152,
+      "y": 0.35830662,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Friendly Portrait 5",
+      "portrait": true,
+      "x": 0.18016024,
+      "y": 0.41840377,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Enemy Portrait 1",
+      "portrait": true,
+      "x": 0.18002896,
+      "y": 0.5504981,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Enemy Portrait 2",
+      "portrait": true,
+      "x": 0.17989768,
+      "y": 0.6121776,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Enemy Portrait 3",
+      "portrait": true,
+      "x": 0.18021144,
+      "y": 0.67306596,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Enemy Portrait 4",
+      "portrait": true,
+      "x": 0.18008016,
+      "y": 0.7339543,
+      "w": 0.034156635,
+      "h": 0.059326008
+    },
+    {
+      "name": "Enemy Portrait 5",
+      "portrait": true,
+      "x": 0.17994888,
+      "y": 0.7956338,
+      "w": 0.034156635,
+      "h": 0.059326008
+    }
+  ]
+}
