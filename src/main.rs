@@ -1,5 +1,6 @@
 use eframe::egui;
 mod recognition;
+mod sample_review;
 use std::collections::BTreeMap;
 use std::{io::Read, process::{Child, Command, Stdio}, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}, path::PathBuf};
 use serde::{Serialize, Deserialize};
@@ -43,6 +44,7 @@ fn edit(mut a: [f32;4], h: Handle, dx:f32, dy:f32) -> [f32;4] {
 #[derive(Default)]
 struct AnalysisState { rows:BTreeMap<usize,recognition::ResultRow>, last:BTreeMap<usize,Vec<u8>>, last_time:f64, unknown:u64, skipped:u64, saved:u64, events:u64 }
 struct Analyzer {
+    review: sample_review::Review,
     templates: Vec<recognition::Template>, reference_path:String, reference_status:String, recognition_on:bool, collect_unknown:bool, max_distance:f32, min_margin:f32, stable_frames:u32, duplicate_threshold:f32, analysis:AnalysisState, analysis_status:String,
     source: String, live: bool, ffmpeg: String, fps: u32, width: usize, height: usize,
     frozen: bool, freeze_delay: u32, freeze_at: Option<Instant>, running: bool, stop: Arc<AtomicBool>, rx: Option<mpsc::Receiver<Result<Frame,String>>>,
@@ -51,7 +53,7 @@ struct Analyzer {
     last_save: f64, count: u64, session: String, region_name: String, drag: Option<Drag>,
 }
 impl Default for Analyzer {
- fn default()->Self { Self { templates:Vec::new(),reference_path:"references".into(),reference_status:"Load a folder of hero portrait references".into(),recognition_on:false,collect_unknown:true,max_distance:0.18,min_margin:0.04,stable_frames:3,duplicate_threshold:0.015,analysis:AnalysisState::default(),analysis_status:"Recognition idle".into(),source:String::new(),live:true,ffmpeg:"ffmpeg".into(),fps:5,width:1280,height:720,frozen:false,freeze_delay:5,freeze_at:None,running:false,stop:Arc::new(AtomicBool::new(false)),rx:None,texture:None,frame:None,status:"Ready. Start Overwatch for Game Capture, or select a video file.".into(),regions:serde_json::from_str::<Profile>(include_str!("visor-regions.json")).map(|p|p.regions).unwrap_or_else(|_|vec![Region{name:"Full frame".into(),portrait:false,x:0.,y:0.,w:1.,h:1.}]),selected:0,out:"samples".into(),auto:false,interval:2.,last_save:-1.,count:0,session:String::new(),region_name:"HUD region".into(),drag:None } }
+ fn default()->Self { Self { review:sample_review::Review::default(), templates:Vec::new(),reference_path:"references".into(),reference_status:"Load a folder of hero portrait references".into(),recognition_on:false,collect_unknown:true,max_distance:0.18,min_margin:0.04,stable_frames:3,duplicate_threshold:0.015,analysis:AnalysisState::default(),analysis_status:"Recognition idle".into(),source:String::new(),live:true,ffmpeg:"ffmpeg".into(),fps:5,width:1280,height:720,frozen:false,freeze_delay:5,freeze_at:None,running:false,stop:Arc::new(AtomicBool::new(false)),rx:None,texture:None,frame:None,status:"Ready. Start Overwatch for Game Capture, or select a video file.".into(),regions:serde_json::from_str::<Profile>(include_str!("visor-regions.json")).map(|p|p.regions).unwrap_or_else(|_|vec![Region{name:"Full frame".into(),portrait:false,x:0.,y:0.,w:1.,h:1.}]),selected:0,out:"samples".into(),auto:false,interval:2.,last_save:-1.,count:0,session:String::new(),region_name:"HUD region".into(),drag:None } }
 }
 fn stamp()->u128 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() }
 impl Analyzer {
@@ -212,6 +214,7 @@ impl eframe::App for Analyzer {
    ui.label(format!("Unknown: {} | Saved: {}",self.analysis.unknown,self.analysis.saved));
    ui.label(format!("Duplicates skipped: {} | Events: {}",self.analysis.skipped,self.analysis.events));
    ui.label(&self.analysis_status);
+   self.review.ui(ui,ctx,&self.out);
    for (i,row) in &self.analysis.rows {if let Some(r)=self.regions.get(*i){ui.label(format!("{}: {}",r.name,row.stable.as_deref().unwrap_or(&row.reason)));if let Some((name,d))=&row.best{ui.small(format!("Best: {name} {d:.3}"));}if let Some((name,d))=&row.second{ui.small(format!("Next: {name} {d:.3}"));}}}
 
   });
