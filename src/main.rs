@@ -53,7 +53,7 @@ struct Analyzer {
     last_save: f64, count: u64, session: String, region_name: String, drag: Option<Drag>,
 }
 impl Default for Analyzer {
- fn default()->Self { Self { review:sample_review::Review::default(), templates:Vec::new(),reference_path:"references".into(),reference_status:"Load a folder of hero portrait references".into(),recognition_on:false,collect_unknown:true,max_distance:0.18,min_margin:0.04,stable_frames:3,duplicate_threshold:0.015,analysis:AnalysisState::default(),analysis_status:"Recognition idle".into(),source:String::new(),live:true,ffmpeg:"ffmpeg".into(),fps:5,width:1280,height:720,frozen:false,freeze_delay:5,freeze_at:None,running:false,stop:Arc::new(AtomicBool::new(false)),rx:None,texture:None,frame:None,status:"Ready. Start Overwatch for Game Capture, or select a video file.".into(),regions:std::fs::read_to_string("visor-regions.json").ok().and_then(|s|serde_json::from_str::<Profile>(&s).ok()).filter(|p|!p.regions.is_empty()).or_else(||serde_json::from_str::<Profile>(include_str!("visor-regions.json")).ok()).map(|p|p.regions).unwrap_or_else(||vec![Region{name:"Full frame".into(),portrait:false,x:0.,y:0.,w:1.,h:1.}]),selected:0,out:"samples".into(),auto:false,interval:2.,last_save:-1.,count:0,session:String::new(),region_name:"HUD region".into(),drag:None } }
+ fn default()->Self { Self { review:sample_review::Review::default(), templates:Vec::new(),reference_path:r"C:\Users\Calister\Documents\AICodedPrograms\OverwatchVisor\VIDEO ANAYLER\CharacterDatabase-filtered.zip".into(),reference_status:"Load a folder of hero portrait references".into(),recognition_on:false,collect_unknown:false,max_distance:0.18,min_margin:0.015,stable_frames:3,duplicate_threshold:0.015,analysis:AnalysisState::default(),analysis_status:"Recognition idle".into(),source:String::new(),live:true,ffmpeg:"ffmpeg".into(),fps:5,width:1280,height:720,frozen:false,freeze_delay:5,freeze_at:None,running:false,stop:Arc::new(AtomicBool::new(false)),rx:None,texture:None,frame:None,status:"Ready. Start Overwatch for Game Capture, or select a video file.".into(),regions:std::fs::read_to_string("visor-regions.json").ok().and_then(|s|serde_json::from_str::<Profile>(&s).ok()).filter(|p|!p.regions.is_empty()).or_else(||serde_json::from_str::<Profile>(include_str!("visor-regions.json")).ok()).map(|p|p.regions).unwrap_or_else(||vec![Region{name:"Full frame".into(),portrait:false,x:0.,y:0.,w:1.,h:1.}]),selected:0,out:"samples".into(),auto:false,interval:2.,last_save:-1.,count:0,session:String::new(),region_name:"HUD region".into(),drag:None } }
 }
 fn stamp()->u128 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() }
 impl Analyzer {
@@ -138,7 +138,7 @@ impl Analyzer {
  }
  fn save_event(&mut self) {
   let Some(f)=self.frame.as_ref() else{return};
-  let dir=PathBuf::from(&self.out).join(&self.session).join("markers");
+  let dir=PathBuf::from(&self.out).join(&self.session).join("screenshots");
   let result=(||->Result<(),String>{
    use std::io::Write;
    std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
@@ -146,7 +146,7 @@ impl Analyzer {
    let img=image::RgbImage::from_raw(f.w as u32,f.h as u32,f.pixels.clone()).ok_or("invalid frame")?;
    img.save(dir.join(format!("{name}.png"))).map_err(|e|e.to_string())?;
    let heroes:Vec<_>=self.analysis.rows.iter().filter_map(|(i,row)|self.regions.get(*i).map(|r|serde_json::json!({"region":r.name,"hero":row.stable,"status":row.reason,"best":row.best,"accepted":row.accepted}))).collect();
-   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"image":format!("markers/{name}.png"),"heroes":heroes,"source":if self.live{"game_capture"}else{&self.source}});
+   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"image":format!("screenshots/{name}.png"),"heroes":heroes,"source":if self.live{"game_capture"}else{&self.source}});
    let mut file=std::fs::OpenOptions::new().create(true).append(true).open(dir.parent().unwrap().join("events.jsonl")).map_err(|e|e.to_string())?;
    writeln!(file,"{}",event).map_err(|e|e.to_string())?;Ok(())
   })();
@@ -160,14 +160,14 @@ impl eframe::App for Analyzer {
    if Instant::now() >= deadline {self.freeze_at=None; self.frozen=true; self.drag=None;}
    else {ctx.request_repaint_after(Duration::from_millis(50));}
   }
-  if ctx.input(|i| i.key_pressed(egui::Key::Space)) && !ctx.wants_keyboard_input() {self.save_event();}
+  if ctx.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Key {key:egui::Key::Space, pressed:true, repeat:false, ..}))) && !ctx.wants_keyboard_input() {self.save_event();}
   let mut incoming=None; let mut ended=None;
   if let Some(rx)=&self.rx {while let Ok(msg)=rx.try_recv(){match msg{Ok(f)=>incoming=Some(f),Err(e)=>ended=Some(e)}}}
   if let Some(f)=incoming.filter(|_| !self.frozen) {let img=egui::ColorImage::from_rgb([f.w,f.h],&f.pixels); if let Some(t)=&mut self.texture{t.set(img,egui::TextureOptions::LINEAR)}else{self.texture=Some(ctx.load_texture("capture",img,egui::TextureOptions::LINEAR));} self.frame=Some(f); if self.recognition_on {self.analyze();} if self.auto && self.frame.as_ref().unwrap().seconds-self.last_save>=self.interval{self.save();}}
   if let Some(e)=ended{self.halt();self.status=e;}
   egui::SidePanel::left("controls").default_width(285.).show(ctx,|ui|{
    egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
-   ui.heading("Video Analyzer 0.4.3"); ui.separator();
+   ui.heading("Video Analyzer 0.4.4"); ui.separator();
    ui.add_enabled_ui(!self.running,|ui|{ui.radio_value(&mut self.live,true,"Game Capture");ui.radio_value(&mut self.live,false,"Video file");
     if !self.live {ui.label("Video path");ui.text_edit_singleline(&mut self.source);}
     if !self.live {ui.label("FFmpeg executable");ui.text_edit_singleline(&mut self.ffmpeg);}
@@ -251,7 +251,7 @@ impl eframe::App for Analyzer {
  }
 }
 impl Drop for Analyzer {fn drop(&mut self){self.stop.store(true,Ordering::Relaxed);}}
-fn main()->eframe::Result<()> {let opts=eframe::NativeOptions{viewport:egui::ViewportBuilder::default().with_inner_size([1100.,760.]),..Default::default()};eframe::run_native("Visor Video Analyzer",opts,Box::new(|_|Ok(Box::new(Analyzer::default()))))}
+fn main()->eframe::Result<()> {let opts=eframe::NativeOptions{viewport:egui::ViewportBuilder::default().with_inner_size([1100.,760.]),..Default::default()};eframe::run_native("Visor Video Analyzer",opts,Box::new(|_|Ok({let mut app=Analyzer::default(); app.load_references(); Box::new(app)})))}
 #[cfg(windows)]
 mod game {
  use super::*;
