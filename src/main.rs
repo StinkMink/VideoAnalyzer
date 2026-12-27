@@ -242,7 +242,7 @@ impl eframe::App for Analyzer {
      if !ctx.input(|i|i.pointer.primary_down()){self.drag=None;}
     }
     for (i,r) in self.regions.iter().enumerate(){let b=bounds(r,rect);let color=if i==self.selected{egui::Color32::YELLOW}else{egui::Color32::LIGHT_BLUE};
-     ui.painter().rect_stroke(b,0.,egui::Stroke::new(1.5,color));
+     ui.painter().rect_stroke(b,0.,egui::Stroke::new(1.5_f32,color));
      if i==self.selected{for (p,_) in handles(b){ui.painter().rect_filled(egui::Rect::from_center_size(p,egui::vec2(7.,7.)),0.,color);}}
     }
    }
