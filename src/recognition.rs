@@ -81,11 +81,11 @@ pub fn blank(p:&[u8])->bool {
 }
 impl ResultRow {
  pub fn observe(&mut self,p:&[u8],templates:&[Template],max:f32,margin:f32,required:u32){
- if blank(p) {self.best=None;self.second=None;self.accepted=false;self.pending=None;self.streak=0;self.reason="blank / scoreboard hidden".into();return}
+ if blank(p) {self.stable=None;self.best=None;self.second=None;self.accepted=false;self.pending=None;self.streak=0;self.reason="blank / scoreboard hidden".into();return}
  let v=rank(p,templates);self.best=v.first().cloned();self.second=v.get(1).cloned();
  self.accepted=match (&self.best,&self.second){(Some((_,a)),Some((_,b)))=>*a<=max&&b>a&&b-a>=margin,_=>false};
  if self.accepted {let hero=self.best.as_ref().unwrap().0.clone();if self.pending.as_ref()==Some(&hero){self.streak=self.streak.saturating_add(1)}else{self.pending=Some(hero.clone());self.streak=1;} if self.streak>=required.max(1){self.stable=Some(hero);}self.reason=if self.streak>=required.max(1){"stable"}else{"confirming"}.into();}
- else {self.pending=None;self.streak=0;self.reason=if self.best.is_none(){"no templates"}else if self.second.is_none(){"need two distinct heroes"}else{"unknown"}.into();}
+ else {self.stable=None;self.pending=None;self.streak=0;self.reason=if self.best.is_none(){"no templates"}else if self.second.is_none(){"need two distinct heroes"}else{"unknown"}.into();}
  }
 }
 #[cfg(test)] mod tests {use super::*;
