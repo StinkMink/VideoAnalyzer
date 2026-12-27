@@ -156,6 +156,9 @@ impl Analyzer {
    use std::io::Write;
    std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
    let id=format!("marker_{}_{}",stamp(),self.analysis.events);
+   let full_name=format!("{id}_scoreboard.png");
+   let full=image::RgbImage::from_raw(f.w as u32,f.h as u32,f.pixels.clone()).ok_or("invalid frame")?;
+   full.save(dir.join(&full_name)).map_err(|e|e.to_string())?;
    let mut crops=Vec::new();
    for (i,r) in self.regions.iter().enumerate().filter(|(_,r)|r.portrait) {
     let x=(r.x*f.w as f32).round() as usize;
@@ -171,13 +174,12 @@ impl Analyzer {
     let row=self.analysis.rows.get(&i);
     crops.push(serde_json::json!({"region_index":i,"region":r.name,"image":format!("screenshots/{name}"),"hero":row.and_then(|v|v.stable.as_ref()),"best":row.and_then(|v|v.best.as_ref()),"status":row.map(|v|v.reason.as_str())}));
    }
-   if crops.is_empty(){return Err("No portrait regions configured; mark regions as Hero portrait region first".into())}
-   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"portraits":crops,"source":if self.live{"game_capture"}else{&self.source}});
+   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"image":format!("screenshots/{full_name}"),"portraits":crops,"source":if self.live{"game_capture"}else{&self.source}});
    let mut file=std::fs::OpenOptions::new().create(true).append(true).open(dir.parent().unwrap().join("events.jsonl")).map_err(|e|e.to_string())?;
    writeln!(file,"{}",event).map_err(|e|e.to_string())?;
    Ok(crops.len())
   })();
-  match result {Ok(n)=>{self.analysis.events+=1;self.status=format!("Marker saved: {n} portrait crops");},Err(e)=>self.status=format!("Marker failed: {e}")}
+  match result {Ok(n)=>{self.analysis.events+=1;self.status=format!("Scoreboard screenshot and {n} portrait crops saved");},Err(e)=>self.status=format!("Marker failed: {e}")}
  }
  fn profile(&mut self,save:bool){if save {let p=Profile{regions:self.regions.clone()}; match std::fs::write("visor-regions.json",serde_json::to_string_pretty(&p).unwrap()){Ok(())=>self.status="Saved visor-regions.json".into(),Err(e)=>self.status=e.to_string()}} else {match std::fs::read_to_string("visor-regions.json").map_err(|e|e.to_string()).and_then(|s|serde_json::from_str::<Profile>(&s).map_err(|e|e.to_string())){Ok(p) if !p.regions.is_empty()=>{self.regions=p.regions;self.selected=self.regions.iter().position(|r|r.portrait).unwrap_or(0);self.status="Loaded visor-regions.json".into()},Ok(_)=>self.status="Empty profile".into(),Err(e)=>self.status=e}}}
 }
@@ -194,7 +196,7 @@ impl eframe::App for Analyzer {
   if let Some(e)=ended{self.halt();self.status=e;}
   egui::SidePanel::left("controls").default_width(285.).show(ctx,|ui|{
    egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
-   ui.heading("Video Analyzer 0.4.6"); ui.separator();
+   ui.heading("Video Analyzer 0.4.7"); ui.separator();
    ui.add_enabled_ui(!self.running,|ui|{ui.radio_value(&mut self.live,true,"Game Capture");ui.radio_value(&mut self.live,false,"Video file");
     if !self.live {ui.label("Video path");ui.text_edit_singleline(&mut self.source);}
     if !self.live {ui.label("FFmpeg executable");ui.text_edit_singleline(&mut self.ffmpeg);}
