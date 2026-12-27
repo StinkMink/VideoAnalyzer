@@ -53,7 +53,7 @@ struct Analyzer {
     last_save: f64, count: u64, session: String, region_name: String, drag: Option<Drag>,
 }
 impl Default for Analyzer {
- fn default()->Self { Self { review:sample_review::Review::default(), templates:Vec::new(),reference_path:r"C:\Users\Calister\Documents\AICodedPrograms\OverwatchVisor\VIDEO ANAYLER\CharacterDatabase-filtered.zip".into(),reference_status:"Load a folder of hero portrait references".into(),recognition_on:false,collect_unknown:false,max_distance:0.18,min_margin:0.015,stable_frames:3,duplicate_threshold:0.015,analysis:AnalysisState::default(),analysis_status:"Recognition idle".into(),source:String::new(),live:true,ffmpeg:"ffmpeg".into(),fps:5,width:1280,height:720,frozen:false,freeze_delay:5,freeze_at:None,running:false,stop:Arc::new(AtomicBool::new(false)),rx:None,texture:None,frame:None,status:"Ready. Start Overwatch for Game Capture, or select a video file.".into(),regions:std::fs::read_to_string("visor-regions.json").ok().and_then(|s|serde_json::from_str::<Profile>(&s).ok()).filter(|p|!p.regions.is_empty()).or_else(||serde_json::from_str::<Profile>(include_str!("visor-regions.json")).ok()).map(|p|p.regions).unwrap_or_else(||vec![Region{name:"Full frame".into(),portrait:false,x:0.,y:0.,w:1.,h:1.}]),selected:0,out:"samples".into(),auto:false,interval:2.,last_save:-1.,count:0,session:String::new(),region_name:"HUD region".into(),drag:None } }
+ fn default()->Self { Self { review:sample_review::Review::default(), templates:Vec::new(),reference_path:r"C:\Users\Calister\Documents\AICodedPrograms\OverwatchVisor\VIDEO ANAYLER\CharacterDatabase-filtered.zip".into(),reference_status:"Load a folder of hero portrait references".into(),recognition_on:false,collect_unknown:false,max_distance:0.18,min_margin:0.015,stable_frames:3,duplicate_threshold:0.015,analysis:AnalysisState::default(),analysis_status:"Recognition idle".into(),source:String::new(),live:true,ffmpeg:"ffmpeg".into(),fps:5,width:1280,height:720,frozen:false,freeze_delay:5,freeze_at:None,running:false,stop:Arc::new(AtomicBool::new(false)),rx:None,texture:None,frame:None,status:"Ready. Start Overwatch for Game Capture, or select a video file.".into(),regions:std::fs::read_to_string("visor-regions.json").ok().and_then(|s|serde_json::from_str::<Profile>(&s).ok()).filter(|p|!p.regions.is_empty()).or_else(||serde_json::from_str::<Profile>(include_str!("visor-regions.json")).ok()).map(|p|p.regions).unwrap_or_else(||vec![Region{name:"Full frame".into(),portrait:false,x:0.,y:0.,w:1.,h:1.}]),selected:1,out:"samples".into(),auto:false,interval:2.,last_save:-1.,count:0,session:String::new(),region_name:"HUD region".into(),drag:None } }
 }
 fn stamp()->u128 { SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() }
 impl Analyzer {
@@ -139,20 +139,34 @@ impl Analyzer {
  fn save_event(&mut self) {
   let Some(f)=self.frame.as_ref() else{return};
   let dir=PathBuf::from(&self.out).join(&self.session).join("screenshots");
-  let result=(||->Result<(),String>{
+  let result=(||->Result<usize,String>{
    use std::io::Write;
    std::fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
-   let name=format!("marker_{}_{}",stamp(),self.analysis.events);
-   let img=image::RgbImage::from_raw(f.w as u32,f.h as u32,f.pixels.clone()).ok_or("invalid frame")?;
-   img.save(dir.join(format!("{name}.png"))).map_err(|e|e.to_string())?;
-   let heroes:Vec<_>=self.analysis.rows.iter().filter_map(|(i,row)|self.regions.get(*i).map(|r|serde_json::json!({"region":r.name,"hero":row.stable,"status":row.reason,"best":row.best,"accepted":row.accepted}))).collect();
-   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"image":format!("screenshots/{name}.png"),"heroes":heroes,"source":if self.live{"game_capture"}else{&self.source}});
+   let id=format!("marker_{}_{}",stamp(),self.analysis.events);
+   let mut crops=Vec::new();
+   for (i,r) in self.regions.iter().enumerate().filter(|(_,r)|r.portrait) {
+    let x=(r.x*f.w as f32).round() as usize;
+    let y=(r.y*f.h as f32).round() as usize;
+    let w=((r.w*f.w as f32).round() as usize).min(f.w.saturating_sub(x));
+    let h=((r.h*f.h as f32).round() as usize).min(f.h.saturating_sub(y));
+    if w==0 || h==0 {continue}
+    let mut pixels=Vec::with_capacity(w*h*3);
+    for yy in y..y+h {let start=(yy*f.w+x)*3; pixels.extend_from_slice(&f.pixels[start..start+w*3]);}
+    let img=image::RgbImage::from_raw(w as u32,h as u32,pixels).ok_or("invalid crop")?;
+    let name=format!("{id}_region_{i:02}.png");
+    img.save(dir.join(&name)).map_err(|e|e.to_string())?;
+    let row=self.analysis.rows.get(&i);
+    crops.push(serde_json::json!({"region_index":i,"region":r.name,"image":format!("screenshots/{name}"),"hero":row.and_then(|v|v.stable.as_ref()),"best":row.and_then(|v|v.best.as_ref()),"status":row.map(|v|v.reason.as_str())}));
+   }
+   if crops.is_empty(){return Err("No portrait regions configured; mark regions as Hero portrait region first".into())}
+   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"portraits":crops,"source":if self.live{"game_capture"}else{&self.source}});
    let mut file=std::fs::OpenOptions::new().create(true).append(true).open(dir.parent().unwrap().join("events.jsonl")).map_err(|e|e.to_string())?;
-   writeln!(file,"{}",event).map_err(|e|e.to_string())?;Ok(())
+   writeln!(file,"{}",event).map_err(|e|e.to_string())?;
+   Ok(crops.len())
   })();
-  match result {Ok(())=>{self.analysis.events+=1;self.status="Marker saved".into();},Err(e)=>self.status=format!("Marker failed: {e}")}
+  match result {Ok(n)=>{self.analysis.events+=1;self.status=format!("Marker saved: {n} portrait crops");},Err(e)=>self.status=format!("Marker failed: {e}")}
  }
- fn profile(&mut self,save:bool){if save {let p=Profile{regions:self.regions.clone()}; match std::fs::write("visor-regions.json",serde_json::to_string_pretty(&p).unwrap()){Ok(())=>self.status="Saved visor-regions.json".into(),Err(e)=>self.status=e.to_string()}} else {match std::fs::read_to_string("visor-regions.json").map_err(|e|e.to_string()).and_then(|s|serde_json::from_str::<Profile>(&s).map_err(|e|e.to_string())){Ok(p) if !p.regions.is_empty()=>{self.regions=p.regions;self.selected=0;self.status="Loaded visor-regions.json".into()},Ok(_)=>self.status="Empty profile".into(),Err(e)=>self.status=e}}}
+ fn profile(&mut self,save:bool){if save {let p=Profile{regions:self.regions.clone()}; match std::fs::write("visor-regions.json",serde_json::to_string_pretty(&p).unwrap()){Ok(())=>self.status="Saved visor-regions.json".into(),Err(e)=>self.status=e.to_string()}} else {match std::fs::read_to_string("visor-regions.json").map_err(|e|e.to_string()).and_then(|s|serde_json::from_str::<Profile>(&s).map_err(|e|e.to_string())){Ok(p) if !p.regions.is_empty()=>{self.regions=p.regions;self.selected=self.regions.iter().position(|r|r.portrait).unwrap_or(0);self.status="Loaded visor-regions.json".into()},Ok(_)=>self.status="Empty profile".into(),Err(e)=>self.status=e}}}
 }
 impl eframe::App for Analyzer {
  fn update(&mut self,ctx:&egui::Context,_:&mut eframe::Frame){
@@ -167,7 +181,7 @@ impl eframe::App for Analyzer {
   if let Some(e)=ended{self.halt();self.status=e;}
   egui::SidePanel::left("controls").default_width(285.).show(ctx,|ui|{
    egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
-   ui.heading("Video Analyzer 0.4.4"); ui.separator();
+   ui.heading("Video Analyzer 0.4.5"); ui.separator();
    ui.add_enabled_ui(!self.running,|ui|{ui.radio_value(&mut self.live,true,"Game Capture");ui.radio_value(&mut self.live,false,"Video file");
     if !self.live {ui.label("Video path");ui.text_edit_singleline(&mut self.source);}
     if !self.live {ui.label("FFmpeg executable");ui.text_edit_singleline(&mut self.ffmpeg);}
