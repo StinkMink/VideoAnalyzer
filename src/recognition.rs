@@ -75,7 +75,7 @@ pub fn rank(p:&[u8],templates:&[Template])->Vec<(String,f32)>{
 pub fn blank(p:&[u8])->bool {
  if p.len()!=SIDE*SIDE*3{return true}
  let mut sum=0f64;let mut sq=0f64;let mut n=0f64;
- for c in p.chunks_exact(3){let v=(77*c[0] as f64+150*c[1] as f64+29*c[2] as f64)/256.;sum+=v;sq+=v*v;n+=1.;}
+ for c in p.chunks_exact(3){let v=(77.0_f64*c[0] as f64+150.0_f64*c[1] as f64+29.0_f64*c[2] as f64)/256.;sum+=v;sq+=v*v;n+=1.;}
  let variance=(sq/n-(sum/n).powi(2)).max(0.);
  variance<12. || sum/n<5.
 }
