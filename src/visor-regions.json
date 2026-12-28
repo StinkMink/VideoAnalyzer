@@ -10,7 +10,7 @@
     },
     {
       "name": "Friendly Portrait 1",
-      "portrait": false,
+      "portrait": true,
       "x": 0.17979528,
       "y": 0.17405924,
       "w": 0.034156635,
@@ -89,7 +89,7 @@
       "h": 0.059326008
     },
     {
-      "name": "Ultimate 1",
+      "name": "Friendly Ultimate 1",
       "portrait": false,
       "x": 0.21539831,
       "y": 0.17485042,
@@ -97,7 +97,7 @@
       "h": 0.056161314
     },
     {
-      "name": "Ultimate 2",
+      "name": "Friendly Ultimate 2",
       "portrait": false,
       "x": 0.21584335,
       "y": 0.23577115,
@@ -105,7 +105,7 @@
       "h": 0.05457893
     },
     {
-      "name": "Ultimate 3",
+      "name": "Friendly Ultimate 3",
       "portrait": false,
       "x": 0.21539831,
       "y": 0.2959007,
@@ -113,7 +113,7 @@
       "h": 0.05774367
     },
     {
-      "name": "Ultimate 4",
+      "name": "Friendly Ultimate 4",
       "portrait": false,
       "x": 0.21584335,
       "y": 0.35919496,
@@ -121,7 +121,7 @@
       "h": 0.05457896
     },
     {
-      "name": "Ultimate 5",
+      "name": "Friendly Ultimate 5",
       "portrait": false,
       "x": 0.21584335,
       "y": 0.4201157,
