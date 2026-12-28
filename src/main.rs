@@ -289,7 +289,9 @@ impl eframe::App for Analyzer {
    for (i,state) in &self.analysis.ultimates {
     if let Some(r)=self.regions.get(*i) {
      let value=match state.stable {Some(ultimate::Charge::Percent(p))=>format!("{p}%"),Some(ultimate::Charge::Ready)=>"READY".into(),None=>state.reason.clone()};
-     ui.label(format!("{}: {}",r.name,value));
+     let slot=r.name.split_whitespace().last().and_then(|s|s.parse::<usize>().ok());
+     let hero=slot.and_then(|n|self.regions.iter().enumerate().find(|(_,p)|p.portrait && p.name.split_whitespace().last().and_then(|s|s.parse::<usize>().ok())==Some(n))).and_then(|(j,_)|self.analysis.rows.get(&j)).and_then(|v|v.stable.as_deref()).unwrap_or("Unknown hero");
+     ui.label(format!("{} ({hero}): {value}",r.name));
     }
    }
    self.review.ui(ui,ctx,&self.out);
