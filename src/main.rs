@@ -174,7 +174,22 @@ impl Analyzer {
     let row=self.analysis.rows.get(&i);
     crops.push(serde_json::json!({"region_index":i,"region":r.name,"image":format!("screenshots/{name}"),"hero":row.and_then(|v|v.stable.as_ref()),"best":row.and_then(|v|v.best.as_ref()),"status":row.map(|v|v.reason.as_str())}));
    }
-   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"image":format!("screenshots/{full_name}"),"portraits":crops,"source":if self.live{"game_capture"}else{&self.source}});
+   let mut ultimate_crops=Vec::new();
+   for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("ultimate")) {
+    let x=(r.x*f.w as f32).round() as usize; let y=(r.y*f.h as f32).round() as usize;
+    let w=((r.w*f.w as f32).round() as usize).min(f.w.saturating_sub(x));
+    let h=((r.h*f.h as f32).round() as usize).min(f.h.saturating_sub(y));
+    if w==0||h==0 {continue}
+    let mut pixels=Vec::with_capacity(w*h*3);
+    for yy in y..y+h {let start=(yy*f.w+x)*3; pixels.extend_from_slice(&f.pixels[start..start+w*3]);}
+    let img=image::RgbImage::from_raw(w as u32,h as u32,pixels).ok_or("invalid ultimate crop")?;
+    let name=format!("{id}_ultimate_{i:02}.png");
+    img.save(dir.join(&name)).map_err(|e|e.to_string())?;
+    let slot=r.name.split_whitespace().last().and_then(|s|s.parse::<usize>().ok());
+    let hero=slot.and_then(|n|self.regions.iter().enumerate().find(|(_,p)|p.portrait && p.name.split_whitespace().last().and_then(|s|s.parse::<usize>().ok())==Some(n))).and_then(|(j,_)|self.analysis.rows.get(&j)).and_then(|row|row.stable.as_ref());
+    ultimate_crops.push(serde_json::json!({"region_index":i,"region":r.name,"image":format!("screenshots/{name}"),"slot":slot,"hero":hero}));
+   }
+   let event=serde_json::json!({"type":"manual_marker","unix_ms":stamp().to_string(),"seconds":f.seconds,"image":format!("screenshots/{full_name}"),"portraits":crops,"ultimates":ultimate_crops,"source":if self.live{"game_capture"}else{&self.source}});
    let mut file=std::fs::OpenOptions::new().create(true).append(true).open(dir.parent().unwrap().join("events.jsonl")).map_err(|e|e.to_string())?;
    writeln!(file,"{}",event).map_err(|e|e.to_string())?;
    Ok(crops.len())
