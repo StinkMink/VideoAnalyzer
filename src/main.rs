@@ -196,7 +196,7 @@ impl eframe::App for Analyzer {
   if let Some(e)=ended{self.halt();self.status=e;}
   egui::SidePanel::left("controls").default_width(285.).show(ctx,|ui|{
    egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
-   ui.heading("Video Analyzer 0.4.7"); ui.separator();
+   ui.heading("Video Analyzer 0.4.8"); ui.separator();
    ui.add_enabled_ui(!self.running,|ui|{ui.radio_value(&mut self.live,true,"Game Capture");ui.radio_value(&mut self.live,false,"Video file");
     if !self.live {ui.label("Video path");ui.text_edit_singleline(&mut self.source);}
     if !self.live {ui.label("FFmpeg executable");ui.text_edit_singleline(&mut self.ffmpeg);}
@@ -225,6 +225,26 @@ impl eframe::App for Analyzer {
     ui.checkbox(&mut r.portrait,"Hero portrait region");
     ui.add(egui::Slider::new(&mut r.x,0.0..=0.99).text("X"));ui.add(egui::Slider::new(&mut r.y,0.0..=0.99).text("Y"));
     ui.add(egui::Slider::new(&mut r.w,0.01..=1.0-r.x).text("Width"));ui.add(egui::Slider::new(&mut r.h,0.01..=1.0-r.y).text("Height"));}
+   // Preview the selected crop without changing the captured frame.
+   if let (Some(r),Some(t))=(self.regions.get(self.selected),self.texture.as_ref()) {
+    ui.label("Region preview");
+    let size=t.size_vec2();
+    let aspect=(r.w*size.x/(r.h*size.y)).max(0.01);
+    let width=ui.available_width().min(250.);
+    let height=(width/aspect).min(180.);
+    let width=(height*aspect).min(width);
+    let (rect,_)=ui.allocate_exact_size(egui::vec2(width,height),egui::Sense::hover());
+    let uv=egui::Rect::from_min_max(egui::pos2(r.x,r.y),egui::pos2(r.x+r.w,r.y+r.h));
+    ui.painter().image(t.id(),rect,uv,egui::Color32::WHITE);
+   }
+   if ui.button("Duplicate selected").clicked() {
+    if let Some(mut r)=self.regions.get(self.selected).cloned() {
+     r.name=format!("{} copy",r.name);
+     r.x=(r.x+0.015).min(1.-r.w).max(0.);
+     r.y=(r.y+0.015).min(1.-r.h).max(0.);
+     self.regions.push(r);self.selected=self.regions.len()-1;
+    }
+   }
    if ui.button("Add region").clicked(){self.regions.push(Region{name:format!("Region {}",self.regions.len()+1),portrait:false,x:0.,y:0.,w:0.25,h:0.25});self.selected=self.regions.len()-1;}
    if self.regions.len()>1 && ui.button("Remove selected").clicked(){self.regions.remove(self.selected);self.selected=0;}
    ui.horizontal(|ui|{if ui.button("Save profile").clicked(){self.profile(true)}if ui.button("Load profile").clicked(){self.profile(false)}});
