@@ -23,7 +23,8 @@ pub fn read(rgb:&[u8],w:usize,h:usize,r:[f32;4])->Option<Charge>{
 }
 impl State {
  pub fn observe(&mut self,value:Option<Charge>,required:u32){
-  let n=required.max(1);
+  let n=required.max(2);
+  let valid=value.is_some();
   match value {
    Some(Charge::Ready)=>{
     self.ready_hits=self.ready_hits.saturating_add(1);
@@ -33,18 +34,28 @@ impl State {
    }
    Some(Charge::Percent(p))=>{
     self.ready_hits=0;
-    if self.stable==Some(Charge::Ready){self.history.clear();}
-    self.history.push(p);
-    let limit=n.min(15) as usize;
-    if self.history.len()>limit{self.history.remove(0);}
-    if self.history.len()>=limit{
-     let mut sorted=self.history.clone();sorted.sort_unstable();
-     self.stable=Some(Charge::Percent(sorted[sorted.len()/2]));
-     self.reason="Smoothed".into();
-    }else{self.reason="Confirming".into();}
+    if self.stable==Some(Charge::Ready){self.stable=None;self.history.clear();self.candidate=None;self.streak=0;}
+    match self.stable {
+     Some(Charge::Percent(old)) if p==old=>{self.candidate=None;self.streak=0;self.reason="Stable".into();}
+     Some(Charge::Percent(old)) if p>old && p-old<=3=>{
+      self.stable=Some(Charge::Percent(p));self.candidate=None;self.streak=0;self.reason="Increasing".into();
+     }
+     _=>{
+      let next=Some(Charge::Percent(p));
+      if self.candidate==next {self.streak=self.streak.saturating_add(1);} else {self.candidate=next;self.streak=1;}
+      if self.streak>=n {self.stable=Some(Charge::Percent(p));self.candidate=None;self.streak=0;self.reason="Confirmed".into();}
+      else {self.reason="Confirming change".into();}
+     }
+    }
    }
-   None=>{self.ready_hits=0;self.history.clear();self.stable=None;self.reason="Unreadable".into();}
+   None=>{
+    self.ready_hits=0;self.candidate=None;self.streak=0;
+    self.history.push(0);
+    if self.history.len()>=3 {self.stable=None;self.reason="Unreadable".into();}
+    else {self.reason="Briefly unreadable".into();}
+   }
   }
+  if valid {self.history.clear();}
  }
 }
 #[cfg(test)] mod tests{use super::*;
