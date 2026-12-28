@@ -26,7 +26,7 @@ pub fn read(rgb:&[u8],w:usize,h:usize,r:[f32;4])->Option<Charge>{
  }}
  let mut white=0;let mut cyan=0;
  for y in 20..62 {for x in 9..51 {let (a,b,c)=crop[y*62+x];if a>220&&b>220&&c>220{white+=1;}if a<100&&b>140&&c>170{cyan+=1;}}}
- if white>600&&cyan>300{return Some(Charge::Ready)}
+ if white>600&&cyan>180{return Some(Charge::Ready)}
  // Extract the central white digits, excluding the surrounding ring.
  let mut mask=[[false;62];79];let mut columns=[0usize;62];
  for y in 32..51 {for x in 16..44 {let (a,b,c)=crop[y*62+x];if a>190&&b>190&&c>190 {mask[y][x]=true;columns[x]+=1;}}}
@@ -51,7 +51,7 @@ pub fn read(rgb:&[u8],w:usize,h:usize,r:[f32;4])->Option<Charge>{
  }}
  if diff<best.0{second=best.0;best=(diff,digit);}else if diff<second{second=diff;}
  }
- if best.0>30||second.saturating_sub(best.0)<3{return None}
+ if best.0>35||second.saturating_sub(best.0)<3{return None}
  number=number*10+best.1 as u8;
  }
  Some(Charge::Percent(number))
