@@ -18,14 +18,16 @@ pub fn read(rgb:&[u8],w:usize,h:usize,r:[f32;4])->Option<Charge>{
  }}
  if white>600&&cyan>300&&orange<80{return Some(Charge::Ready)}
  if teal<900||white<35||white>350||orange>730{return None}
- let pct=((orange as f64/710.)*10.).round().clamp(0.,10.) as u8*10;
+ let pct=(orange as f64*100./710.).round().clamp(0.,99.) as u8;
  Some(Charge::Percent(pct))
 }
-impl State{
+impl State {
  pub fn observe(&mut self,value:Option<Charge>,required:u32){
- if value.is_none(){self.stable=None;self.candidate=None;self.streak=0;self.reason="Unreadable".into();return}
- if self.candidate==value{self.streak=self.streak.saturating_add(1)}else{self.candidate=value.clone();self.streak=1}
- if self.streak>=required.max(1){self.stable=value;self.reason="Confirmed".into()}else{self.stable=None;self.reason="Confirming".into()}
+  // Each region owns its own state. A valid ready marker takes precedence.
+  if value==Some(Charge::Ready){self.stable=value;self.candidate=None;self.streak=0;self.reason="Ready indicator".into();return}
+  if value.is_none(){self.candidate=None;self.streak=0;self.reason="Unreadable".into();return}
+  if self.candidate==value{self.streak=self.streak.saturating_add(1)}else{self.candidate=value.clone();self.streak=1}
+  if self.streak>=required.max(1){self.stable=value;self.reason="Confirmed".into()}else{self.reason="Confirming".into()}
  }
 }
 #[cfg(test)] mod tests{use super::*;
