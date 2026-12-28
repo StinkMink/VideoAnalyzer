@@ -1,55 +1,430 @@
 settings
 {
- main { Description: "Ultimate charge calibration"; Mode Name: "Ultimate Calibration"; }
- lobby { Max Team 1 Players: 6; Max Team 2 Players: 5; }
- modes { Skirmish { } General { Hero Limit: Off; Game Mode Start: Immediately; } }
+	main
+	{
+		Description: "VideoAnalyzer - Ultimate Calibration"
+		Mode Name: "Ultimate Calibration"
+	}
+
+	lobby
+	{
+		Max Spectators: 1
+		Return To Lobby: Never
+	}
+
+	modes
+	{
+		Control
+
+		General
+		{
+			Game Mode Start: Immediately
+			Hero Limit: Off
+			Limit Roles: Off
+		}
+	}
 }
-variables { player: 0: ChargeStep 1: LastChargeStep }
-rule("Spawn calibration bots")
+
+variables
 {
- event { Ongoing - Global; }
- conditions { Is Game In Progress == True; Has Spawned(Host Player) == True; }
- actions
- {
-  Wait(1, Ignore Condition);
-  Create Dummy Bot(Hero(Hanzo), Team 1, -1, Position Of(Host Player) + Vector(3, 0, 0), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Brigitte), Team 1, -1, Position Of(Host Player) + Vector(6, 0, 0), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Zenyatta), Team 1, -1, Position Of(Host Player) + Vector(9, 0, 0), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Orisa), Team 1, -1, Position Of(Host Player) + Vector(12, 0, 0), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Tracer), Team 2, -1, Position Of(Host Player) + Vector(3, 0, 8), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Reinhardt), Team 2, -1, Position Of(Host Player) + Vector(6, 0, 8), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Sombra), Team 2, -1, Position Of(Host Player) + Vector(9, 0, 8), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Mercy), Team 2, -1, Position Of(Host Player) + Vector(12, 0, 8), Vector(0, 0, 0));
-  Create Dummy Bot(Hero(Ana), Team 2, -1, Position Of(Host Player) + Vector(15, 0, 8), Vector(0, 0, 0));
- }
+	global:
+		0: Initialized
+		1: Center
+		2: Charge
+		3: FriendlyHeroes
+		4: EnemyHeroes
+		5: Index
+		6: Bot
+		7: BotPosition
+		8: Bots
+
+	player:
+		0: IsCalibrationBot
+		1: FormationIndex
 }
-rule("Manual +10 percent")
+
+subroutines
 {
- event { Ongoing - Each Player; All; All; }
- conditions { Event Player == Host Player; Is Button Held(Event Player, Button(Crouch)) == True; Is Button Held(Event Player, Button(Interact)) == True; }
- actions
- {
-  Modify Player Variable(Host Player, ChargeStep, Add, 1);
-  Wait(0.250, Ignore Condition);
- }
+	0: SpawnBots
+	1: ResetFormation
+	2: ApplyCharge
 }
-rule("Manual -10 percent")
+
+rule("Skip Waiting For Players")
 {
- event { Ongoing - Each Player; All; All; }
- conditions { Event Player == Host Player; Is Button Held(Event Player, Button(Crouch)) == True; Is Button Held(Event Player, Button(Melee)) == True; }
- actions
- {
-  Modify Player Variable(Host Player, ChargeStep, Add, -1);
-  Wait(0.250, Ignore Condition);
- }
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is Waiting For Players == True;
+	}
+
+	actions
+	{
+		Set Match Time(0);
+	}
 }
-rule("Apply manual charge changes independently")
+
+rule("Skip Hero Assembly")
 {
- event { Ongoing - Each Player; All; All; }
- conditions { Is Dummy Bot(Event Player) == True; Event Player.LastChargeStep != Host Player.ChargeStep; }
- actions
- {
-  Set Ultimate Charge(Event Player, Max(0, Min(100, Ultimate Charge Percent(Event Player) + 10 * (Host Player.ChargeStep - Event Player.LastChargeStep))));
-  Event Player.LastChargeStep = Host Player.ChargeStep;
- }
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is Assembling Heroes == True;
+	}
+
+	actions
+	{
+		Wait(0.250, Ignore Condition);
+		Set Match Time(0);
+	}
+}
+
+rule("Skip Setup Phase")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is In Setup == True;
+	}
+
+	actions
+	{
+		Set Match Time(0);
+	}
+}
+
+rule("Initialize Calibration")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	conditions
+	{
+		Is Game In Progress == True;
+		Has Spawned(Host Player) == True;
+		Global.Initialized == False;
+	}
+
+	actions
+	{
+		Global.Initialized = True;
+		Global.Charge = 0;
+		Global.FriendlyHeroes = Array(Hero(Sombra), Hero(Winston), Hero(Lúcio), Hero(Cassidy));
+		Global.EnemyHeroes = Array(Hero(Zarya), Hero(Ana), Hero(Reinhardt), Hero(Mercy), Hero(Tracer));
+		Global.Center = Nearest Walkable Position(Objective Position(0));
+		If(Global.Center == Vector(0, 0, 0));
+			Global.Center = Nearest Walkable Position(Position Of(Host Player));
+		End;
+		Call Subroutine(SpawnBots);
+		Wait(1, Ignore Condition);
+		Call Subroutine(ResetFormation);
+		Call Subroutine(ApplyCharge);
+		Big Message(Host Player, Custom String("CALIBRATION READY"));
+	}
+}
+
+rule("Spawn All Nine Bots")
+{
+	event
+	{
+		Subroutine;
+		SpawnBots;
+	}
+
+	actions
+	{
+		Destroy All Dummy Bots;
+		Global.Bots = Empty Array;
+		For Global Variable(Index, 0, Count Of(Global.FriendlyHeroes), 1);
+			Create Dummy Bot(Global.FriendlyHeroes[Global.Index], Team 1, -1, Global.Center, Vector(0, 0, 1));
+			Global.Bot = Last Created Entity;
+			If(Entity Exists(Global.Bot));
+				Global.Bot.IsCalibrationBot = True;
+				Global.Bot.FormationIndex = Global.Index;
+				Modify Global Variable(Bots, Append To Array, Global.Bot);
+			End;
+			Wait(0.150, Ignore Condition);
+		End;
+		For Global Variable(Index, 0, Count Of(Global.EnemyHeroes), 1);
+			Create Dummy Bot(Global.EnemyHeroes[Global.Index], Team 2, -1, Global.Center, Vector(0, 0, -1));
+			Global.Bot = Last Created Entity;
+			If(Entity Exists(Global.Bot));
+				Global.Bot.IsCalibrationBot = True;
+				Global.Bot.FormationIndex = Global.Index;
+				Modify Global Variable(Bots, Append To Array, Global.Bot);
+			End;
+			Wait(0.150, Ignore Condition);
+		End;
+	}
+}
+
+rule("Reset Formation")
+{
+	event
+	{
+		Subroutine;
+		ResetFormation;
+	}
+
+	actions
+	{
+		Teleport(Host Player, Nearest Walkable Position(Global.Center + Vector(0, 0, -6)));
+		Set Facing(Host Player, Vector(0, 0, 1), To World);
+		For Global Variable(Index, 0, Count Of(Global.Bots), 1);
+			Global.Bot = Global.Bots[Global.Index];
+			If(Entity Exists(Global.Bot));
+				If(Team Of(Global.Bot) == Team 1);
+					Global.BotPosition = Global.Center + Vector(-6 + Global.Bot.FormationIndex * 4, 0, -1);
+				Else;
+					Global.BotPosition = Global.Center + Vector(-8 + Global.Bot.FormationIndex * 4, 0, 7);
+				End;
+				Teleport(Global.Bot, Nearest Walkable Position(Global.BotPosition));
+				Set Facing(Global.Bot, Direction Towards(Eye Position(Global.Bot), Eye Position(Host Player)), To World);
+			End;
+		End;
+	}
+}
+
+rule("Keep Bots Stationary")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Is Dummy Bot(Event Player) == True;
+		Event Player.IsCalibrationBot == True;
+		Is Alive(Event Player) == True;
+	}
+
+	actions
+	{
+		Set Status(Event Player, Null, Unkillable, 9999);
+		Set Move Speed(Event Player, 0);
+		Set Knockback Received(Event Player, 0);
+		Disable Movement Collision With Players(Event Player);
+		Stop All Damage Over Time(Event Player);
+		Stop Holding Button(Event Player, Button(Primary Fire));
+		Stop Holding Button(Event Player, Button(Secondary Fire));
+	}
+}
+
+rule("Apply Ultimate Charge")
+{
+	event
+	{
+		Subroutine;
+		ApplyCharge;
+	}
+
+	actions
+	{
+		For Global Variable(Index, 0, Count Of(Global.Bots), 1);
+			Global.Bot = Global.Bots[Global.Index];
+			If(Entity Exists(Global.Bot));
+				Set Ultimate Charge(Global.Bot, Global.Charge);
+			End;
+		End;
+		Set Ultimate Charge(Host Player, Global.Charge);
+	}
+}
+
+rule("Increase Charge 10 Percent")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Event Player == Host Player;
+		Global.Initialized == True;
+		Is Button Held(Event Player, Button(Crouch)) == True;
+		Is Button Held(Event Player, Button(Interact)) == True;
+	}
+
+	actions
+	{
+		Global.Charge = Min(100, Global.Charge + 10);
+		Call Subroutine(ApplyCharge);
+		Small Message(Event Player, Custom String("Ultimate Charge: {0}%", Global.Charge));
+		Wait Until(Is Button Held(Event Player, Button(Interact)) == False, 10);
+	}
+}
+
+rule("Decrease Charge 10 Percent")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Event Player == Host Player;
+		Global.Initialized == True;
+		Is Button Held(Event Player, Button(Crouch)) == True;
+		Is Button Held(Event Player, Button(Melee)) == True;
+	}
+
+	actions
+	{
+		Global.Charge = Max(0, Global.Charge - 10);
+		Call Subroutine(ApplyCharge);
+		Small Message(Event Player, Custom String("Ultimate Charge: {0}%", Global.Charge));
+		Wait Until(Is Button Held(Event Player, Button(Melee)) == False, 10);
+	}
+}
+
+rule("Increase Charge 1 Percent")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Event Player == Host Player;
+		Global.Initialized == True;
+		Is Button Held(Event Player, Button(Crouch)) == True;
+		Is Button Held(Event Player, Button(Reload)) == True;
+	}
+
+	actions
+	{
+		Global.Charge = Min(100, Global.Charge + 1);
+		Call Subroutine(ApplyCharge);
+		Small Message(Event Player, Custom String("Ultimate Charge: {0}%", Global.Charge));
+		Wait Until(Is Button Held(Event Player, Button(Reload)) == False, 10);
+	}
+}
+
+rule("Set Charge To 100 Percent")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Event Player == Host Player;
+		Global.Initialized == True;
+		Is Button Held(Event Player, Button(Crouch)) == True;
+		Is Button Held(Event Player, Button(Jump)) == True;
+	}
+
+	actions
+	{
+		Global.Charge = 100;
+		Call Subroutine(ApplyCharge);
+		Small Message(Event Player, Custom String("Ultimate Ready - 100%"));
+		Wait Until(Is Button Held(Event Player, Button(Jump)) == False, 10);
+	}
+}
+
+rule("Reset Charge To Zero")
+{
+	event
+	{
+		Ongoing - Each Player;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Event Player == Host Player;
+		Global.Initialized == True;
+		Is Button Held(Event Player, Button(Crouch)) == True;
+		Is Button Held(Event Player, Button(Secondary Fire)) == True;
+	}
+
+	actions
+	{
+		Global.Charge = 0;
+		Call Subroutine(ApplyCharge);
+		Small Message(Event Player, Custom String("Ultimate Charge Reset - 0%"));
+		Wait Until(Is Button Held(Event Player, Button(Secondary Fire)) == False, 10);
+	}
+}
+
+rule("Respawn Dead Calibration Bots")
+{
+	event
+	{
+		Player Died;
+		All;
+		All;
+	}
+
+	conditions
+	{
+		Event Player.IsCalibrationBot == True;
+	}
+
+	actions
+	{
+		Wait(1, Ignore Condition);
+		Respawn(Event Player);
+		Wait(0.250, Ignore Condition);
+		Call Subroutine(ResetFormation);
+		Call Subroutine(ApplyCharge);
+	}
+}
+
+rule("Calibration HUD")
+{
+	event
+	{
+		Ongoing - Global;
+	}
+
+	actions
+	{
+		Create HUD Text(Host Player, Custom String("VIDEO ANALYZER CALIBRATION"), Null, Null, Top, 0, Color(Sky Blue), Color(White), Color(
+			White), Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Ultimate Charge: {0}%", Global.Charge), Left, 0, Color(White), Color(
+			White), Color(Green), Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Crouch + Interact: +10%"), Left, 1, Color(White), Color(White), Color(
+			White), Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Crouch + Melee: -10%"), Left, 2, Color(White), Color(White), Color(White),
+			Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Crouch + Reload: +1%"), Left, 3, Color(White), Color(White), Color(White),
+			Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Crouch + Jump: 100%"), Left, 4, Color(White), Color(White), Color(White),
+			Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Crouch + Secondary: 0%"), Left, 5, Color(White), Color(White), Color(
+			White), Visible To and String, Default Visibility);
+		Create HUD Text(Host Player, Null, Null, Custom String("Bots: {0}/9", Count Of(Global.Bots)), Left, 6, Color(White), Color(White),
+			Color(Aqua), Visible To and String, Default Visibility);
+	}
 }
