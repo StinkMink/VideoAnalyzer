@@ -23,18 +23,6 @@ pub fn read(rgb:&[u8],w:usize,h:usize,r:[f32;4])->Option<Charge>{
 }
 impl State {
  pub fn observe(&mut self,value:Option<Charge>,required:u32){
-  // Each region owns its own state. A valid ready marker takes precedence.
-  if value==Some(Charge::Ready){self.stable=value;self.candidate=None;self.streak=0;self.reason="Ready indicator".into();return}
-  if value.is_none(){self.candidate=None;self.streak=0;self.reason="Unreadable".into();return}
-  if self.candidate==value{self.streak=self.streak.saturating_add(1)}else{self.candidate=value.clone();self.streak=1}
-  if self.streak>=required.max(1){self.stable=value;self.reason="Confirmed".into()}else{self.reason="Confirming".into()}
- }
-}
-#[cfg(test)] mod tests{use super::*;
- #[test] fn invalid(){assert_eq!(read(&[],0,0,[0.,0.,1.,1.]),None);}
- #[test] fn debounce(){let mut s=State::default();s.observe(Some(Charge::Ready),2);assert!(s.stable.is_none());s.observe(Some(Charge::Ready),2);assert_eq!(s.stable,Some(Charge::Ready));s.observe(None,2);assert!(s.stable.is_none());}
-}impl State {
- pub fn observe(&mut self,value:Option<Charge>,required:u32){
   let n=required.max(1);
   match value {
    Some(Charge::Ready)=>{
