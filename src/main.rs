@@ -147,7 +147,7 @@ impl Analyzer {
     }
    }
   }
-  for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("ultimate")) {
+  for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("friendly ultimate")) {
    let value=ultimate::read(&f.pixels,f.w,f.h,[r.x,r.y,r.w,r.h]);
    let state=self.analysis.ultimates.entry(i).or_default();let previous=state.stable.clone();
    state.observe(value,self.stable_frames);
@@ -182,7 +182,7 @@ impl Analyzer {
     crops.push(serde_json::json!({"region_index":i,"region":r.name,"image":format!("screenshots/{name}"),"hero":row.and_then(|v|v.stable.as_ref()),"best":row.and_then(|v|v.best.as_ref()),"status":row.map(|v|v.reason.as_str())}));
    }
    let mut ultimate_crops=Vec::new();
-   for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("ultimate")) {
+   for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("friendly ultimate")) {
     let x=(r.x*f.w as f32).round() as usize; let y=(r.y*f.h as f32).round() as usize;
     let w=((r.w*f.w as f32).round() as usize).min(f.w.saturating_sub(x));
     let h=((r.h*f.h as f32).round() as usize).min(f.h.saturating_sub(y));
