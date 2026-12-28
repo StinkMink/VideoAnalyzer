@@ -2,7 +2,7 @@
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Charge { Percent(u8), Ready }
 #[derive(Clone, Debug, Default)]
-pub struct State { pub stable:Option<Charge>, candidate:Option<Charge>, streak:u32, pub reason:String }
+pub struct State { pub stable:Option<Charge>, candidate:Option<Charge>, streak:u32, pub reason:String, history:Vec<u8>, ready_hits:u32 }
 pub fn read(rgb:&[u8],w:usize,h:usize,r:[f32;4])->Option<Charge>{
  if w==0||h==0||rgb.len()!=w.checked_mul(h)?.checked_mul(3)?||!r.iter().all(|v|v.is_finite())||r[0]<0.||r[1]<0.||r[2]<=0.||r[3]<=0.||r[0]+r[2]>1.00001||r[1]+r[3]>1.00001{return None}
  let (mut orange,mut cyan,mut teal,mut white)=(0usize,0usize,0usize,0usize);
@@ -28,6 +28,35 @@ impl State {
   if value.is_none(){self.candidate=None;self.streak=0;self.reason="Unreadable".into();return}
   if self.candidate==value{self.streak=self.streak.saturating_add(1)}else{self.candidate=value.clone();self.streak=1}
   if self.streak>=required.max(1){self.stable=value;self.reason="Confirmed".into()}else{self.reason="Confirming".into()}
+ }
+}
+#[cfg(test)] mod tests{use super::*;
+ #[test] fn invalid(){assert_eq!(read(&[],0,0,[0.,0.,1.,1.]),None);}
+ #[test] fn debounce(){let mut s=State::default();s.observe(Some(Charge::Ready),2);assert!(s.stable.is_none());s.observe(Some(Charge::Ready),2);assert_eq!(s.stable,Some(Charge::Ready));s.observe(None,2);assert!(s.stable.is_none());}
+}impl State {
+ pub fn observe(&mut self,value:Option<Charge>,required:u32){
+  let n=required.max(1);
+  match value {
+   Some(Charge::Ready)=>{
+    self.ready_hits=self.ready_hits.saturating_add(1);
+    self.history.clear(); self.candidate=None; self.streak=0;
+    if self.ready_hits>=2 {self.stable=Some(Charge::Ready);self.reason="Ready indicator".into();}
+    else {self.reason="Confirming ready".into();}
+   }
+   Some(Charge::Percent(p))=>{
+    self.ready_hits=0;
+    if self.stable==Some(Charge::Ready){self.history.clear();}
+    self.history.push(p);
+    let limit=n.min(15) as usize;
+    if self.history.len()>limit{self.history.remove(0);}
+    if self.history.len()>=limit{
+     let mut sorted=self.history.clone();sorted.sort_unstable();
+     self.stable=Some(Charge::Percent(sorted[sorted.len()/2]));
+     self.reason="Smoothed".into();
+    }else{self.reason="Confirming".into();}
+   }
+   None=>{self.ready_hits=0;self.history.clear();self.stable=None;self.reason="Unreadable".into();}
+  }
  }
 }
 #[cfg(test)] mod tests{use super::*;
