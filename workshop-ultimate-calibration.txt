@@ -1,0 +1,55 @@
+settings
+{
+ main { Description: "Ultimate charge calibration"; Mode Name: "Ultimate Calibration"; }
+ lobby { Max Team 1 Players: 6; Max Team 2 Players: 5; }
+ modes { Skirmish { } General { Hero Limit: Off; Game Mode Start: Immediately; } }
+}
+variables { player: 0: ChargeStep 1: LastChargeStep }
+rule("Spawn calibration bots")
+{
+ event { Ongoing - Global; }
+ conditions { Is Game In Progress == True; Has Spawned(Host Player) == True; }
+ actions
+ {
+  Wait(1, Ignore Condition);
+  Create Dummy Bot(Hero(Hanzo), Team 1, -1, Position Of(Host Player) + Vector(3, 0, 0), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Brigitte), Team 1, -1, Position Of(Host Player) + Vector(6, 0, 0), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Zenyatta), Team 1, -1, Position Of(Host Player) + Vector(9, 0, 0), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Orisa), Team 1, -1, Position Of(Host Player) + Vector(12, 0, 0), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Tracer), Team 2, -1, Position Of(Host Player) + Vector(3, 0, 8), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Reinhardt), Team 2, -1, Position Of(Host Player) + Vector(6, 0, 8), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Sombra), Team 2, -1, Position Of(Host Player) + Vector(9, 0, 8), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Mercy), Team 2, -1, Position Of(Host Player) + Vector(12, 0, 8), Vector(0, 0, 0));
+  Create Dummy Bot(Hero(Ana), Team 2, -1, Position Of(Host Player) + Vector(15, 0, 8), Vector(0, 0, 0));
+ }
+}
+rule("Manual +10 percent")
+{
+ event { Ongoing - Each Player; All; All; }
+ conditions { Event Player == Host Player; Is Button Held(Event Player, Button(Crouch)) == True; Is Button Held(Event Player, Button(Interact)) == True; }
+ actions
+ {
+  Modify Player Variable(Host Player, ChargeStep, Add, 1);
+  Wait(0.250, Ignore Condition);
+ }
+}
+rule("Manual -10 percent")
+{
+ event { Ongoing - Each Player; All; All; }
+ conditions { Event Player == Host Player; Is Button Held(Event Player, Button(Crouch)) == True; Is Button Held(Event Player, Button(Melee)) == True; }
+ actions
+ {
+  Modify Player Variable(Host Player, ChargeStep, Add, -1);
+  Wait(0.250, Ignore Condition);
+ }
+}
+rule("Apply manual charge changes independently")
+{
+ event { Ongoing - Each Player; All; All; }
+ conditions { Is Dummy Bot(Event Player) == True; Event Player.LastChargeStep != Host Player.ChargeStep; }
+ actions
+ {
+  Set Ultimate Charge(Event Player, Max(0, Min(100, Ultimate Charge Percent(Event Player) + 10 * (Host Player.ChargeStep - Event Player.LastChargeStep))));
+  Event Player.LastChargeStep = Host Player.ChargeStep;
+ }
+}
