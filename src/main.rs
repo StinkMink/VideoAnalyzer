@@ -1,5 +1,6 @@
 use eframe::egui;
 mod recognition;
+mod ultimate;
 mod sample_review;
 use std::collections::BTreeMap;
 use std::{io::Read, process::{Child, Command, Stdio}, sync::{Arc, atomic::{AtomicBool, Ordering}, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}, path::PathBuf};
@@ -42,7 +43,7 @@ fn edit(mut a: [f32;4], h: Handle, dx:f32, dy:f32) -> [f32;4] {
  [l,t,r-l,b-t]
 }
 #[derive(Default)]
-struct AnalysisState { rows:BTreeMap<usize,recognition::ResultRow>, last:BTreeMap<usize,Vec<u8>>, last_time:f64, unknown:u64, skipped:u64, saved:u64, events:u64 }
+struct AnalysisState { ultimates:BTreeMap<usize,ultimate::State>, rows:BTreeMap<usize,recognition::ResultRow>, last:BTreeMap<usize,Vec<u8>>, last_time:f64, unknown:u64, skipped:u64, saved:u64, events:u64 }
 struct Analyzer {
     review: sample_review::Review,
     templates: Vec<recognition::Template>, reference_path:String, reference_status:String, recognition_on:bool, collect_unknown:bool, max_distance:f32, min_margin:f32, stable_frames:u32, duplicate_threshold:f32, analysis:AnalysisState, analysis_status:String,
@@ -146,6 +147,12 @@ impl Analyzer {
     }
    }
   }
+  for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("ultimate")) {
+   let value=ultimate::read(&f.pixels,f.w,f.h,[r.x,r.y,r.w,r.h]);
+   let state=self.analysis.ultimates.entry(i).or_default();let previous=state.stable.clone();
+   state.observe(value,self.stable_frames);
+   if previous!=state.stable && state.stable.is_some() {messages.push(serde_json::json!({"type":"ultimate_change","region_index":i,"region":r.name,"previous":previous.as_ref().map(|v|format!("{v:?}")),"current":state.stable.as_ref().map(|v|format!("{v:?}")),"seconds":f.seconds}));}
+  }
   for msg in messages {let dir=PathBuf::from(&self.out).join(&self.session);let result=(||->std::io::Result<()>{use std::io::Write;std::fs::create_dir_all(&dir)?;let mut file=std::fs::OpenOptions::new().create(true).append(true).open(dir.join("events.jsonl"))?;writeln!(file,"{}",msg)})();match result{Ok(())=>self.analysis.events+=1,Err(e)=>self.analysis_status=format!("Event log failed: {e}")}}
   if self.analysis_status=="Recognition idle"{self.analysis_status="Analyzing portrait regions".into();}
  }
@@ -211,7 +218,7 @@ impl eframe::App for Analyzer {
   if let Some(e)=ended{self.halt();self.status=e;}
   egui::SidePanel::left("controls").default_width(285.).show(ctx,|ui|{
    egui::ScrollArea::vertical().auto_shrink([false,false]).show(ui,|ui|{
-   ui.heading("Video Analyzer 0.4.8"); ui.separator();
+   ui.heading("Video Analyzer 0.4.9"); ui.separator();
    ui.add_enabled_ui(!self.running,|ui|{ui.radio_value(&mut self.live,true,"Game Capture");ui.radio_value(&mut self.live,false,"Video file");
     if !self.live {ui.label("Video path");ui.text_edit_singleline(&mut self.source);}
     if !self.live {ui.label("FFmpeg executable");ui.text_edit_singleline(&mut self.ffmpeg);}
@@ -278,6 +285,13 @@ impl eframe::App for Analyzer {
    ui.label(format!("Unknown: {} | Saved: {}",self.analysis.unknown,self.analysis.saved));
    ui.label(format!("Duplicates skipped: {} | Events: {}",self.analysis.skipped,self.analysis.events));
    ui.label(&self.analysis_status);
+   ui.separator();ui.heading("Ultimate charge (experimental)");
+   for (i,state) in &self.analysis.ultimates {
+    if let Some(r)=self.regions.get(*i) {
+     let value=match state.stable {Some(ultimate::Charge::Percent(p))=>format!("{p}%"),Some(ultimate::Charge::Ready)=>"READY".into(),None=>state.reason.clone()};
+     ui.label(format!("{}: {}",r.name,value));
+    }
+   }
    self.review.ui(ui,ctx,&self.out);
    for (i,row) in &self.analysis.rows {if let Some(r)=self.regions.get(*i){ui.label(format!("{}: {}",r.name,row.stable.as_deref().unwrap_or(&row.reason)));if let Some((name,d))=&row.best{ui.small(format!("Best: {name} {d:.3}"));}if let Some((name,d))=&row.second{ui.small(format!("Next: {name} {d:.3}"));}}}
 
