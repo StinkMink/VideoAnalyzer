@@ -43,7 +43,7 @@ fn edit(mut a: [f32;4], h: Handle, dx:f32, dy:f32) -> [f32;4] {
  [l,t,r-l,b-t]
 }
 #[derive(Default)]
-struct AnalysisState { ultimates:BTreeMap<usize,ultimate::State>, rows:BTreeMap<usize,recognition::ResultRow>, last:BTreeMap<usize,Vec<u8>>, last_time:f64, unknown:u64, skipped:u64, saved:u64, events:u64 }
+struct AnalysisState { ultimates:BTreeMap<usize,ultimate::State>, raw_ultimates:BTreeMap<usize,Option<ultimate::Charge>>, rows:BTreeMap<usize,recognition::ResultRow>, last:BTreeMap<usize,Vec<u8>>, last_time:f64, unknown:u64, skipped:u64, saved:u64, events:u64 }
 struct Analyzer {
     review: sample_review::Review,
     templates: Vec<recognition::Template>, reference_path:String, reference_status:String, recognition_on:bool, collect_unknown:bool, max_distance:f32, min_margin:f32, stable_frames:u32, duplicate_threshold:f32, analysis:AnalysisState, analysis_status:String,
@@ -150,6 +150,11 @@ impl Analyzer {
   for (i,r) in self.regions.iter().enumerate().filter(|(_,r)| !r.portrait && r.name.to_ascii_lowercase().contains("friendly ultimate")) {
    let value=ultimate::read(&f.pixels,f.w,f.h,[r.x,r.y,r.w,r.h]);
    let state=self.analysis.ultimates.entry(i).or_default();let previous=state.stable.clone();
+   let raw=value.clone();
+   if self.analysis.raw_ultimates.get(&i)!=Some(&raw) {
+    messages.push(serde_json::json!({"type":"ultimate_raw_transition","region_index":i,"region":r.name,"raw":format!("{raw:?}"),"previous_raw":format!("{:?}",self.analysis.raw_ultimates.get(&i)),"seconds":f.seconds}));
+    self.analysis.raw_ultimates.insert(i,raw.clone());
+   }
    state.observe(value,self.stable_frames);
    if previous!=state.stable && state.stable.is_some() {messages.push(serde_json::json!({"type":"ultimate_change","region_index":i,"region":r.name,"previous":previous.as_ref().map(|v|format!("{v:?}")),"current":state.stable.as_ref().map(|v|format!("{v:?}")),"seconds":f.seconds}));}
   }
