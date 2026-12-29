@@ -191,6 +191,246 @@
       "y": 0.06883252,
       "w": 0.20816645,
       "h": 0.3283266
+    },
+    {
+      "name": "Friendly Eliminations 1",
+      "portrait": false,
+      "x": 0.3466845,
+      "y": 0.17564158,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Eliminations 2",
+      "portrait": false,
+      "x": 0.34655318,
+      "y": 0.23494756,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Eliminations 3",
+      "portrait": false,
+      "x": 0.3468669,
+      "y": 0.29662707,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Eliminations 4",
+      "portrait": false,
+      "x": 0.3467356,
+      "y": 0.3575154,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Eliminations 5",
+      "portrait": false,
+      "x": 0.34704933,
+      "y": 0.4191949,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Assists 1",
+      "portrait": false,
+      "x": 0.3723654,
+      "y": 0.17560919,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Assists 2",
+      "portrait": false,
+      "x": 0.37223408,
+      "y": 0.23491517,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Assists 3",
+      "portrait": false,
+      "x": 0.3725478,
+      "y": 0.29659468,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Assists 4",
+      "portrait": false,
+      "x": 0.3724165,
+      "y": 0.3582742,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Assists 5",
+      "portrait": false,
+      "x": 0.37273023,
+      "y": 0.4191625,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Deaths 1",
+      "portrait": false,
+      "x": 0.39849132,
+      "y": 0.17557679,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Deaths 2",
+      "portrait": false,
+      "x": 0.39836,
+      "y": 0.23488277,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Deaths 3",
+      "portrait": false,
+      "x": 0.39867374,
+      "y": 0.29656228,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Deaths 4",
+      "portrait": false,
+      "x": 0.3980974,
+      "y": 0.3582418,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Deaths 5",
+      "portrait": false,
+      "x": 0.39841112,
+      "y": 0.41833895,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Friendly Damage 1",
+      "portrait": false,
+      "x": 0.4259012,
+      "y": 0.1756416,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Damage 2",
+      "portrait": false,
+      "x": 0.4257699,
+      "y": 0.23494759,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Damage 3",
+      "portrait": false,
+      "x": 0.4256386,
+      "y": 0.2966271,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Damage 4",
+      "portrait": false,
+      "x": 0.42550728,
+      "y": 0.35909778,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Damage 5",
+      "portrait": false,
+      "x": 0.42537597,
+      "y": 0.41919494,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Healing 1",
+      "portrait": false,
+      "x": 0.47694924,
+      "y": 0.1764004,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Healing 2",
+      "portrait": false,
+      "x": 0.47681794,
+      "y": 0.23649755,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Healing 3",
+      "portrait": false,
+      "x": 0.47668663,
+      "y": 0.2965947,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Healing 4",
+      "portrait": false,
+      "x": 0.47700036,
+      "y": 0.35827422,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Healing 5",
+      "portrait": false,
+      "x": 0.47686905,
+      "y": 0.41837138,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Mitigation 1",
+      "portrait": false,
+      "x": 0.524882,
+      "y": 0.176368,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Mitigation 2",
+      "portrait": false,
+      "x": 0.5247507,
+      "y": 0.23646516,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Mitigation 3",
+      "portrait": false,
+      "x": 0.5241744,
+      "y": 0.2965623,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Mitigation 4",
+      "portrait": false,
+      "x": 0.52448815,
+      "y": 0.35745063,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Mitigation 5",
+      "portrait": false,
+      "x": 0.5248019,
+      "y": 0.4175478,
+      "w": 0.0457277,
+      "h": 0.056161314
     }
   ]
 }
