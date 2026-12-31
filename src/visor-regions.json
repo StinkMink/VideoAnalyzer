@@ -139,10 +139,10 @@
     {
       "name": "Objective",
       "portrait": false,
-      "x": 0.37605697,
-      "y": 0.0656678,
-      "w": 0.25,
-      "h": 0.10600554
+      "x": 0.35870048,
+      "y": 0.00870296,
+      "w": 0.2673565,
+      "h": 0.15584977
     },
     {
       "name": "Player Health",
@@ -431,6 +431,262 @@
       "y": 0.4175478,
       "w": 0.0457277,
       "h": 0.056161314
+    },
+    {
+      "name": "Enemy Eliminations 1",
+      "portrait": false,
+      "x": 0.3466845,
+      "y": 0.55224246,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Eliminations 2",
+      "portrait": false,
+      "x": 0.34655318,
+      "y": 0.6115484,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Eliminations 3",
+      "portrait": false,
+      "x": 0.3468669,
+      "y": 0.67322797,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Eliminations 4",
+      "portrait": false,
+      "x": 0.3467356,
+      "y": 0.7341163,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Eliminations 5",
+      "portrait": false,
+      "x": 0.34704933,
+      "y": 0.7957958,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Assists 1",
+      "portrait": false,
+      "x": 0.3723654,
+      "y": 0.5522101,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Assists 2",
+      "portrait": false,
+      "x": 0.37223408,
+      "y": 0.61151606,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Assists 3",
+      "portrait": false,
+      "x": 0.3725478,
+      "y": 0.6731956,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Assists 4",
+      "portrait": false,
+      "x": 0.3724165,
+      "y": 0.7348751,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Assists 5",
+      "portrait": false,
+      "x": 0.37273023,
+      "y": 0.7957634,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Deaths 1",
+      "portrait": false,
+      "x": 0.39849132,
+      "y": 0.55217767,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Deaths 2",
+      "portrait": false,
+      "x": 0.39836,
+      "y": 0.6114837,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Deaths 3",
+      "portrait": false,
+      "x": 0.39867374,
+      "y": 0.6731632,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Deaths 4",
+      "portrait": false,
+      "x": 0.3980974,
+      "y": 0.73484266,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Deaths 5",
+      "portrait": false,
+      "x": 0.39841112,
+      "y": 0.7949399,
+      "w": 0.023920774,
+      "h": 0.05616136
+    },
+    {
+      "name": "Enemy Damage 1",
+      "portrait": false,
+      "x": 0.4259012,
+      "y": 0.5522425,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Damage 2",
+      "portrait": false,
+      "x": 0.4257699,
+      "y": 0.6115485,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Damage 3",
+      "portrait": false,
+      "x": 0.4256386,
+      "y": 0.673228,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Damage 4",
+      "portrait": false,
+      "x": 0.42550728,
+      "y": 0.7356987,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Damage 5",
+      "portrait": false,
+      "x": 0.42537597,
+      "y": 0.7957958,
+      "w": 0.049287975,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Healing 1",
+      "portrait": false,
+      "x": 0.47694924,
+      "y": 0.5530013,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Healing 2",
+      "portrait": false,
+      "x": 0.47681794,
+      "y": 0.61309844,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Healing 3",
+      "portrait": false,
+      "x": 0.47668663,
+      "y": 0.6731956,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Healing 4",
+      "portrait": false,
+      "x": 0.47700036,
+      "y": 0.7348751,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Healing 5",
+      "portrait": false,
+      "x": 0.47686905,
+      "y": 0.7949723,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Mitigation 1",
+      "portrait": false,
+      "x": 0.524882,
+      "y": 0.55296886,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Mitigation 2",
+      "portrait": false,
+      "x": 0.5247507,
+      "y": 0.6130661,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Mitigation 3",
+      "portrait": false,
+      "x": 0.5241744,
+      "y": 0.6731632,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Mitigation 4",
+      "portrait": false,
+      "x": 0.52448815,
+      "y": 0.7340515,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Enemy Mitigation 5",
+      "portrait": false,
+      "x": 0.5248019,
+      "y": 0.7941487,
+      "w": 0.0457277,
+      "h": 0.056161314
+    },
+    {
+      "name": "Friendly Scoreboard",
+      "portrait": false,
+      "x": 0.16510904,
+      "y": 0.14478564,
+      "w": 0.42668003,
+      "h": 0.3338649
+    },
+    {
+      "name": "Enemy Scoreboard",
+      "portrait": false,
+      "x": 0.16497776,
+      "y": 0.55062777,
+      "w": 0.42801514,
+      "h": 0.3038001
     }
   ]
 }
