@@ -92,3 +92,35 @@ impl ResultRow {
  #[test] fn crop_bounds(){assert!(crop(&[1,2,3],1,1,[0.,0.,1.,1.]).is_some());assert!(crop(&[1,2,3],1,1,[0.8,0.,0.4,1.]).is_none());}
  #[test] fn stability(){let mut a=vec![0u8;SIDE*SIDE*3];let mut b=vec![0u8;SIDE*SIDE*3];for y in 0..SIDE{for x in 0..SIDE{let i=(y*SIDE+x)*3;if (x+y)%2==0{a[i]=255;b[i+1]=255;}}}let ts=vec![Template{hero:"A".into(),pixels:a.clone()},Template{hero:"B".into(),pixels:b}];let mut row=ResultRow::default();row.observe(&a,&ts,0.18,0.04,2);assert!(row.stable.is_none());row.observe(&a,&ts,0.18,0.04,2);assert_eq!(row.stable.as_deref(),Some("A"));row.observe(&a,&ts[..1],0.18,0.04,1);assert!(!row.accepted);}
 }
+
+/// Experimental horizontal portrait search. Returns a candidate crop and its offset.
+/// Baseline regions are never modified. Search is limited to the local row.
+pub fn track(rgb:&[u8], w:usize,h:usize, r:[f32;4], templates:&[Template])->([f32;4],f32) {
+ if templates.is_empty() || w==0 || h==0 || rgb.len()!=w.saturating_mul(h).saturating_mul(3) {return (r,0.)}
+ let mut best=(f32::INFINITY,r);
+ // Compare sparse samples against every reference, then let the normal matcher
+ // perform the full resolution ranking at the winning position.
+ for step in -8i32..=8 {
+  let dx=step as f32*r[2]*0.25;
+  let x=r[0]+dx;
+  if x<0. || x+r[2]>1. {continue}
+  let mut samples=[0u8;192];
+  for yy in 0..8 {for xx in 0..8 {
+   let sx=((x+r[2]*(xx as f32+0.5)/8.)*w as f32) as usize;
+   let sy=((r[1]+r[3]*(yy as f32+0.5)/8.)*h as f32) as usize;
+   let i=(sy.min(h-1)*w+sx.min(w-1))*3; let j=(yy*8+xx)*3;
+   samples[j..j+3].copy_from_slice(&rgb[i..i+3]);
+  }}
+  let mut d=u64::MAX;
+  for t in templates {
+   let mut sum=0u64;
+   for yy in 0..8 {for xx in 0..8 {let i=(yy*8+xx)*3;let j=((yy*6+3)*SIDE+xx*6+3)*3;
+    for c in 0..3 {sum+=samples[i+c].abs_diff(t.pixels[j+c]) as u64;}
+   }}
+   d=d.min(sum);
+  }
+  let score=d as f32/(192.*255.)+0.002*(step.abs() as f32);
+  if score<best.0 {best=(score,[x,r[1],r[2],r[3]]);}
+ }
+ (best.1,best.1[0]-r[0])
+}

@@ -7,7 +7,7 @@ impl Review {
   ui.collapsing("Sample review",|ui|{
    if ui.button("Refresh samples").clicked(){
     self.files.clear();self.index=0;self.loaded=None;self.texture=None;
-    fn scan(p:&Path,out:&mut Vec<PathBuf>,depth:u8){if depth==0{return} if let Ok(entries)=std::fs::read_dir(p){for e in entries.flatten(){let p=e.path();if p.is_dir(){scan(&p,out,depth-1)}else if p.extension().and_then(|s|s.to_str())==Some("png") && p.with_extension("json").is_file(){out.push(p)}}}}
+    fn scan(p:&Path,out:&mut Vec<PathBuf>,depth:u8){if depth==0{return} if let Ok(entries)=std::fs::read_dir(p){for e in entries.flatten(){let p=e.path();if p.is_dir(){scan(&p,out,depth-1)}else if matches!(p.extension().and_then(|s|s.to_str()),Some("png"|"jpg"|"jpeg")) && p.with_extension("json").is_file(){out.push(p)}}}}
     scan(Path::new(root),&mut self.files,4);self.files.sort();self.status=format!("{} samples",self.files.len());
    }
    ui.label(&self.status);

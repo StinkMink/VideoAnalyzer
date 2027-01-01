@@ -1,11 +1,11 @@
 [package]
 name = "visor-video-analyzer"
-version = "0.4.4"
+version = "0.4.11"
 edition = "2021"
 
 [dependencies]
 eframe = "0.29"
-image = { version = "0.25", default-features = false, features = ["png"] }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
